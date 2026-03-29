@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAFE SPHERE — Live Camera Monitoring</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #050a0f;
+            --surface: #0b1520;
+            --surface2: #0e1e30;
+            --border: #1a3a5c;
+            --accent: #00d4ff;
+            --accent2: #ff4444;
+            --accent3: #ffaa00;
+            --green: #00ff88;
+            --text: #c8e8ff;
+            --muted: #4a7090;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            padding: 1.5rem 1rem 2.5rem;
+            overflow-x: hidden;
+        }
+
+        /* Animated grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridMove 20s linear infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0%   { transform: translateY(0); }
+            100% { transform: translateY(40px); }
+        }
+
+        /* CRT scanlines */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.025) 2px, rgba(0,0,0,0.025) 4px);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .glow-bg {
+            position: fixed;
+            top: 40%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 1000px; height: 700px;
+            background: radial-gradient(ellipse, rgba(0,212,255,0.045) 0%, transparent 68%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .page {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            animation: fadeUp 0.7s ease forwards;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(22px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ══ BRAND HEADER ══ */
+        .brand-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .brand-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo { width: 38px; height: 38px; flex-shrink: 0; }
+        .brand-logo svg { width: 100%; height: 100%; }
+
+        .brand-text {}
+
+        .brand-name {
+            font-size: 1.7rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .brand-name .safe   { color: var(--text); }
+        .brand-name .sphere { color: var(--accent); }
+
+        .brand-tagline {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-top: 3px;
+        }
+
+        /* Right side: status indicators */
+        .brand-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 2px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .dot { width: 5px; height: 5px; border-radius: 50%; }
+        .dot.green { background: var(--green);   animation: blink 1.4s step-start infinite; }
+        .dot.amber { background: var(--accent3); }
+        .dot.redd  { background: var(--accent2); animation: blink 0.8s step-start infinite; }
+        .dot.cyan  { background: var(--accent);  animation: blink 1s step-start infinite; }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0; }
+        }
+
+        /* ══ PAGE TITLE BAR ══ */
+        .page-titlebar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.7rem 1.2rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            margin-bottom: 1.2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-titlebar::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            animation: scanH 4s ease-in-out infinite;
+        }
+
+        @keyframes scanH {
+            0%, 100% { opacity: 0; transform: translateX(-100%); }
+            50%       { opacity: 1; transform: translateX(100%); }
+        }
+
+        .page-title-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,68,68,0.1);
+            border: 1px solid rgba(255,68,68,0.4);
+            border-radius: 2px;
+            padding: 3px 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.62rem;
+            color: var(--accent2);
+            letter-spacing: 0.15em;
+            font-weight: 700;
+        }
+
+        .live-badge-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent2);
+            animation: blink 0.7s step-start infinite;
+        }
+
+        .page-title-text {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text);
+        }
+
+        .page-title-right {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        /* ══ MAIN LAYOUT ══ */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        @media (max-width: 900px) {
+            .main-layout { grid-template-columns: 1fr; }
+        }
+
+        /* ══ CAMERA FEED CARD ══ */
+        .feed-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .feed-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .feed-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.66rem;
+            color: var(--accent);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        .feed-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .ctrl-btn {
+            width: 22px; height: 22px;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            color: var(--muted);
+            transition: all 0.2s;
+        }
+
+        .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Camera feed wrapper */
+        .feed-wrap {
+            position: relative;
+            background: #000;
+            line-height: 0;
+        }
+
+        .feed-wrap img {
+            width: 100%;
+            display: block;
+            min-height: 400px;
+            object-fit: cover;
+        }
+
+        /* HUD overlays on the feed */
+        .feed-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        /* Corner targeting brackets */
+        .hud-corner {
+            position: absolute;
+            width: 20px; height: 20px;
+            border-color: rgba(0,212,255,0.7);
+            border-style: solid;
+            border-width: 0;
+        }
+
+        .hud-corner.tl { top: 12px; left: 12px; border-top-width: 2px; border-left-width: 2px; }
+        .hud-corner.tr { top: 12px; right: 12px; border-top-width: 2px; border-right-width: 2px; }
+        .hud-corner.bl { bottom: 12px; left: 12px; border-bottom-width: 2px; border-left-width: 2px; }
+        .hud-corner.br { bottom: 12px; right: 12px; border-bottom-width: 2px; border-right-width: 2px; }
+
+        /* Moving scan line on feed */
+        .feed-scan {
+            position: absolute;
+            left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0,212,255,0.6), transparent);
+            animation: feedScan 4s linear infinite;
+        }
+
+        @keyframes feedScan {
+            0%   { top: 0; opacity: 0; }
+            5%   { opacity: 1; }
+            95%  { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Top-left HUD label */
+        .hud-label {
+            position: absolute;
+            top: 14px; left: 36px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: rgba(0,212,255,0.8);
+            letter-spacing: 0.12em;
+            line-height: 1.6;
+        }
+
+        /* Top-right REC indicator */
+        .hud-rec {
+            position: absolute;
+            top: 14px; right: 36px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--accent2);
+            letter-spacing: 0.1em;
+        }
+
+        .rec-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--accent2);
+            animation: blink 0.7s step-start infinite;
+        }
+
+        /* Bottom info bar on feed */
+        .hud-bottom {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            padding: 0.5rem 14px;
+            background: linear-gradient(0deg, rgba(5,10,15,0.85) 0%, transparent 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .hud-bottom-left {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: rgba(0,212,255,0.7);
+            letter-spacing: 0.1em;
+            line-height: 1.7;
+        }
+
+        .hud-bottom-right {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: rgba(0,212,255,0.5);
+            letter-spacing: 0.1em;
+            text-align: right;
+            line-height: 1.7;
+        }
+
+        /* ══ SIDEBAR ══ */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Stats panel */
+        .side-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .side-card-header {
+            padding: 0.6rem 0.9rem;
+            border-bottom: 1px solid var(--border);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        .side-card-body { padding: 0.8rem 0.9rem; }
+
+        /* Live counter */
+        .live-count-wrap {
+            text-align: center;
+            padding: 1rem 0;
+        }
+
+        .live-count-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+        }
+
+        .live-count-val {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 30px rgba(0,212,255,0.4);
+            line-height: 1;
+            animation: countGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes countGlow {
+            from { text-shadow: 0 0 20px rgba(0,212,255,0.3); }
+            to   { text-shadow: 0 0 40px rgba(0,212,255,0.7); }
+        }
+
+        .live-count-sub {
+            font-size: 0.68rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-top: 0.3rem;
+        }
+
+        /* Stat rows */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(26,58,92,0.5);
+        }
+
+        .stat-row:last-child { border-bottom: none; }
+
+        .stat-row-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .stat-row-val {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-row-val.warn  { color: var(--accent3); }
+        .stat-row-val.alert { color: var(--accent2); }
+        .stat-row-val.safe  { color: var(--green); }
+
+        /* Mini density bar */
+        .mini-bar-wrap {
+            background: rgba(0,0,0,0.35);
+            border-radius: 2px;
+            height: 5px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .mini-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--green), var(--accent3), var(--accent2));
+            width: 72%;
+            animation: miniGrow 1.5s ease forwards;
+        }
+
+        @keyframes miniGrow {
+            from { width: 0; }
+            to   { width: 72%; }
+        }
+
+        /* Risk level */
+        .risk-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.6rem 0.9rem;
+            background: rgba(255,68,68,0.06);
+            border-top: 1px solid rgba(255,68,68,0.2);
+        }
+
+        .risk-dot-large {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent2);
+            animation: blink 1s step-start infinite;
+            flex-shrink: 0;
+        }
+
+        .risk-text {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--accent2);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* Alert log */
+        .alert-log {
+            max-height: 160px;
+            overflow-y: auto;
+        }
+
+        .alert-log::-webkit-scrollbar { width: 3px; }
+        .alert-log::-webkit-scrollbar-track { background: transparent; }
+        .alert-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .log-entry {
+            display: flex;
+            gap: 8px;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid rgba(26,58,92,0.4);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            line-height: 1.4;
+        }
+
+        .log-entry:last-child { border-bottom: none; }
+
+        .log-time { color: var(--muted); flex-shrink: 0; }
+        .log-msg  { color: var(--text); }
+        .log-msg.warn  { color: var(--accent3); }
+        .log-msg.alert { color: var(--accent2); }
+        .log-msg.safe  { color: var(--green); }
+
+        /* ══ BOTTOM METRICS BAR ══ */
+        .bottom-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+        }
+
+        @media (max-width: 680px) {
+            .bottom-metrics { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .bmetric {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.9rem 1rem;
+            text-align: center;
+        }
+
+        .bmetric-val {
+            display: block;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.15rem;
+        }
+
+        .bmetric-label {
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        /* ══ CTA BAR ══ */
+        .cta-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .cta-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.75rem 1.8rem;
+            border: 1.5px solid var(--accent);
+            color: var(--accent);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            text-decoration: none;
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+            transition: color 0.3s ease;
+        }
+
+        .cta-link::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: -1;
+        }
+
+        .cta-link:hover { color: var(--bg); }
+        .cta-link:hover::before { transform: translateX(0); }
+
+        .cta-link.secondary {
+            border-color: var(--border);
+            color: var(--muted);
+        }
+
+        .cta-link.secondary::before { background: var(--border); }
+        .cta-link.secondary:hover { color: var(--text); }
+
+        /* Footer */
+        .footer-note {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .footer-note span { color: rgba(0,212,255,0.3); }
+    </style>
+</head>
+<body>
+
+<div class="glow-bg"></div>
+
+<div class="page">
+
+    <!-- ══ BRAND HEADER ══ -->
+    <div class="brand-header">
+        <div class="brand-left">
+            <div class="brand-logo">
+                <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 3L5 10v12c0 10 7.5 18.5 17 21 9.5-2.5 17-11 17-21V10L22 3z"
+                          stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.06)"/>
+                    <circle cx="22" cy="20" r="6" stroke="#00d4ff" stroke-width="1.2" fill="none"/>
+                    <circle cx="22" cy="20" r="2" fill="#00d4ff"/>
+                    <path d="M22 8v4M22 28v4M10 20h4M30 20h4" stroke="rgba(0,212,255,0.4)" stroke-width="1"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <div class="brand-name">
+                    <span class="safe">SAFE </span><span class="sphere">SPHERE</span>
+                </div>
+                <div class="brand-tagline">// Crowd Monitoring &amp; Stampede Detection</div>
+            </div>
+        </div>
+
+        <div class="brand-right">
+            <div class="status-pill"><span class="dot green"></span> System Online</div>
+            <div class="status-pill"><span class="dot cyan"></span> Stream Active</div>
+            <div class="status-pill"><span class="dot amber"></span> AI Processing</div>
+            <div class="status-pill"><span class="dot redd"></span> Monitoring</div>
+        </div>
+    </div>
+
+    <!-- ══ PAGE TITLE BAR ══ -->
+    <div class="page-titlebar">
+        <div class="page-title-left">
+            <div class="live-badge"><span class="live-badge-dot"></span> LIVE</div>
+            <span class="page-title-text">Camera Monitoring — Channel 01</span>
+        </div>
+        <div class="page-title-right" id="clock">—</div>
+    </div>
+
+    <!-- ══ MAIN LAYOUT ══ -->
+    <div class="main-layout">
+
+        <!-- Camera Feed -->
+        <div class="feed-card">
+            <div class="feed-header">
+                <span class="feed-title">📡 &nbsp;Live Feed — CAM_01 / MAIN ENTRANCE</span>
+                <div class="feed-controls">
+                    <div class="ctrl-btn" title="Snapshot">⬡</div>
+                    <div class="ctrl-btn" title="Fullscreen">⬢</div>
+                    <div class="ctrl-btn" title="Settings">⚙</div>
+                </div>
+            </div>
+            <div class="feed-wrap">
+                <!-- Jinja2 live feed image stream -->
+                <img src="{{ url_for('live_feed') }}" alt="Live Camera Feed">
+
+                <!-- HUD overlay -->
+                <div class="feed-overlay">
+                    <div class="hud-corner tl"></div>
+                    <div class="hud-corner tr"></div>
+                    <div class="hud-corner bl"></div>
+                    <div class="hud-corner br"></div>
+                    <div class="feed-scan"></div>
+
+                    <div class="hud-label">
+                        CAM_01 &nbsp;|&nbsp; MAIN ENTRANCE<br>
+                        RES: 1920×1080 &nbsp;|&nbsp; 30fps
+                    </div>
+
+                    <div class="hud-rec">
+                        <span class="rec-dot"></span> REC
+                    </div>
+
+                    <div class="hud-bottom">
+                        <div class="hud-bottom-left">
+                            <div>DETECTION: ACTIVE</div>
+                            <div>MODEL: CSRNet v2</div>
+                        </div>
+                        <div class="hud-bottom-right">
+                            <div id="feedTime">—</div>
+                            <div>STREAM: MJPEG</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+
+            <!-- Live Count -->
+            <div class="side-card">
+                <div class="side-card-header">// Live Crowd Count</div>
+                <div class="side-card-body">
+                    <div class="live-count-wrap">
+                        <div class="live-count-label">Detected Individuals</div>
+                        <div class="live-count-val" id="liveCount">—</div>
+                        <div class="live-count-sub">updating in real-time</div>
+                    </div>
+
+                    <div class="stat-row">
+                        <span class="stat-row-label">DENSITY INDEX</span>
+                        <span class="stat-row-val warn">72%</span>
+                    </div>
+                    <div class="mini-bar-wrap">
+                        <div class="mini-bar-fill"></div>
+                    </div>
+
+                    <div class="stat-row" style="margin-top: 0.6rem;">
+                        <span class="stat-row-label">THRESHOLD</span>
+                        <span class="stat-row-val">500</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-row-label">FPS</span>
+                        <span class="stat-row-val safe">30</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-row-label">LATENCY</span>
+                        <span class="stat-row-val">120ms</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-row-label">UPTIME</span>
+                        <span class="stat-row-val safe" id="uptime">00:00:00</span>
+                    </div>
+                </div>
+                <div class="risk-row">
+                    <span class="risk-dot-large"></span>
+                    <span class="risk-text">High Density — Monitor Closely</span>
+                </div>
+            </div>
+
+            <!-- Alert Log -->
+            <div class="side-card">
+                <div class="side-card-header">// Alert Log</div>
+                <div class="side-card-body" style="padding: 0.4rem 0.9rem;">
+                    <div class="alert-log" id="alertLog">
+                        <div class="log-entry">
+                            <span class="log-time">00:00</span>
+                            <span class="log-msg safe">System initialized. Stream started.</span>
+                        </div>
+                        <div class="log-entry">
+                            <span class="log-time">00:12</span>
+                            <span class="log-msg">Detection model loaded.</span>
+                        </div>
+                        <div class="log-entry">
+                            <span class="log-time">00:30</span>
+                            <span class="log-msg warn">Crowd count rising — 340 detected.</span>
+                        </div>
+                        <div class="log-entry">
+                            <span class="log-time">01:05</span>
+                            <span class="log-msg alert">⚠ Density above 70% threshold.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ══ BOTTOM METRICS ══ -->
+    <div class="bottom-metrics">
+        <div class="bmetric">
+            <span class="bmetric-val">01</span>
+            <span class="bmetric-label">Active Cameras</span>
+        </div>
+        <div class="bmetric">
+            <span class="bmetric-val" id="detectedCount">—</span>
+            <span class="bmetric-label">Detected Now</span>
+        </div>
+        <div class="bmetric">
+            <span class="bmetric-val">97.3%</span>
+            <span class="bmetric-label">Model Confidence</span>
+        </div>
+        <div class="bmetric">
+            <span class="bmetric-val">0.12s</span>
+            <span class="bmetric-label">Inference Time</span>
+        </div>
+    </div>
+
+    <!-- ══ CTA BAR ══ -->
+    <div class="cta-bar">
+        <a href="/" class="cta-link">⟵ &nbsp;Back to Upload</a>
+        <div style="display:flex; gap: 0.8rem; flex-wrap: wrap;">
+            <a href="#" class="cta-link secondary" onclick="return false;">⬡ &nbsp;Snapshot</a>
+            <a href="#" class="cta-link" onclick="return false;" style="border-color:var(--accent2); color:var(--accent2);">⚠ &nbsp;Trigger Alert</a>
+        </div>
+    </div>
+
+    <div class="footer-note">
+        SAFE SPHERE <span>|</span> LIVE MONITORING MODULE v2.4.1 <span>|</span> AI-POWERED CROWD DETECTION
+    </div>
+
+</div>
+
+<script>
+    // Clock + feed timestamp
+    function updateTime() {
+        const now = new Date();
+        const utc = now.toUTCString().toUpperCase();
+        const hms = now.toTimeString().split(' ')[0];
+        document.getElementById('clock').textContent = '// UTC: ' + utc.split(', ')[1];
+        const feedEl = document.getElementById('feedTime');
+        if (feedEl) feedEl.textContent = hms + ' UTC';
+    }
+
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // Uptime counter
+    let seconds = 0;
+    setInterval(() => {
+        seconds++;
+        const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        document.getElementById('uptime').textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+    // Simulate live count updates
+    const liveCountEl  = document.getElementById('liveCount');
+    const detectedEl   = document.getElementById('detectedCount');
+    let baseCount = 342;
+
+    function updateCount() {
+        const delta = Math.floor(Math.random() * 11) - 5;
+        baseCount = Math.max(0, baseCount + delta);
+        liveCountEl.textContent  = baseCount;
+        detectedEl.textContent   = baseCount;
+    }
+
+    updateCount();
+    setInterval(updateCount, 2500);
+
+    // Simulate log entries
+    const log = document.getElementById('alertLog');
+    const msgs = [
+        { cls: '', text: 'Frame processed — no anomaly.' },
+        { cls: 'warn', text: `Crowd count above 300.` },
+        { cls: '', text: 'Normal flow detected.' },
+        { cls: 'alert', text: '⚠ Density spike detected!' },
+        { cls: 'safe', text: 'Crowd dispersing — level dropping.' },
+    ];
+
+    let msgIdx = 0;
+    setInterval(() => {
+        const now = new Date();
+        const hms = now.toTimeString().split(' ')[0].slice(3);
+        const m = msgs[msgIdx % msgs.length];
+        msgIdx++;
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `<span class="log-time">${hms}</span><span class="log-msg ${m.cls}">${m.text}</span>`;
+        log.appendChild(entry);
+        log.scrollTop = log.scrollHeight;
+    }, 4000);
+</script>
+</body>
+</html>

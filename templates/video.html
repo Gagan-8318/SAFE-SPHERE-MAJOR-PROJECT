@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Safe Sphere – Video Analysis</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    header h1 { font-size: 2rem; color: #58a6ff; }
+    header p  { color: #8b949e; margin-top: 6px; }
+
+    .info-bar {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: .85rem;
+      color: #8b949e;
+      margin-bottom: 24px;
+      text-align: center;
+      max-width: 700px;
+    }
+
+    .stream-container {
+      background: #000;
+      border: 2px solid #30363d;
+      border-radius: 14px;
+      overflow: hidden;
+      max-width: 800px;
+      width: 100%;
+      margin-bottom: 32px;
+    }
+
+    .stream-container img {
+      width: 100%;
+      display: block;
+    }
+
+    .legend {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 16px 24px;
+      max-width: 500px;
+      width: 100%;
+      margin-bottom: 32px;
+      font-size: .85rem;
+    }
+    .legend h3 { color: #8b949e; margin-bottom: 10px; font-size: .9rem; }
+    .legend-item { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .dot-red   { background: #ff3b3b; }
+    .dot-green { background: #3fb950; }
+
+    .btn {
+      padding: 11px 28px;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      display: inline-block;
+      transition: opacity .2s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-blue { background: #1f6feb; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🛡️ Safe Sphere</h1>
+    <p>Video Crowd Analysis</p>
+  </header>
+
+  <div class="info-bar">
+    🎬 Processing video frame by frame — crowd count and ROI alerts shown in real time.
+  </div>
+
+  <div class="stream-container">
+    <img src="{{ url_for('video_feed', filename=video) }}" alt="Video stream"/>
+  </div>
+
+  <div class="legend">
+    <h3>Overlay Legend</h3>
+    <div class="legend-item"><div class="dot dot-red"></div> Red text / box = crowd or ROI limit exceeded</div>
+    <div class="legend-item"><div class="dot dot-green"></div> Green text = live people count</div>
+  </div>
+
+  <a href="/" class="btn btn-blue">← Upload Another</a>
+
+</body>
+</html>

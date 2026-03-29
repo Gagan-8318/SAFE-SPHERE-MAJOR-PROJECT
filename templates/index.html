@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAFE SPHERE — Crowd Monitoring</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #050a0f;
+            --surface: #0b1520;
+            --surface2: #0d1a28;
+            --border: #1a3a5c;
+            --accent: #00d4ff;
+            --accent2: #ff4444;
+            --accent3: #ffaa00;
+            --green: #00ff88;
+            --text: #c8e8ff;
+            --muted: #4a7090;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            overflow-x: hidden;
+        }
+
+        /* Animated grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,212,255,0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,212,255,0.035) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridMove 20s linear infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(40px); }
+        }
+
+        /* CRT scanlines */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,0,0,0.03) 2px,
+                rgba(0,0,0,0.03) 4px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Radial glow center */
+        .glow-bg {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 700px; height: 700px;
+            background: radial-gradient(circle, rgba(0,212,255,0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: min(600px, 94vw);
+            animation: fadeUp 0.8s ease forwards;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(28px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ══ BRAND HEADER ══ */
+        .brand-header {
+            text-align: center;
+            margin-bottom: 2.2rem;
+        }
+
+        .brand-top {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 0.5rem;
+        }
+
+        .brand-logo {
+            width: 44px; height: 44px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .brand-logo svg {
+            width: 100%; height: 100%;
+        }
+
+        .brand-name {
+            font-size: clamp(1.9rem, 6vw, 2.8rem);
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .brand-name .safe { color: var(--text); }
+        .brand-name .sphere { color: var(--accent); }
+
+        .brand-tagline {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--muted);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 0.9rem;
+        }
+
+        .status-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 18px;
+            padding: 5px 18px;
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 2px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.62rem;
+            color: var(--muted);
+            letter-spacing: 0.12em;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 5px; height: 5px;
+            border-radius: 50%;
+        }
+
+        .dot.green { background: var(--green); animation: blink 1.4s step-start infinite; }
+        .dot.amber { background: var(--accent3); }
+        .dot.red { background: var(--accent2); }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* ══ MAIN CARD ══ */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.8rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            animation: scanH 4s ease-in-out infinite;
+        }
+
+        @keyframes scanH {
+            0%, 100% { opacity: 0; transform: translateX(-100%); }
+            50% { opacity: 1; transform: translateX(100%); }
+        }
+
+        .corner {
+            position: absolute;
+            width: 14px; height: 14px;
+            border-color: var(--accent);
+            border-style: solid;
+            border-width: 0;
+        }
+        .corner.tl { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; }
+        .corner.tr { top: -1px; right: -1px; border-top-width: 2px; border-right-width: 2px; }
+        .corner.bl { bottom: -1px; left: -1px; border-bottom-width: 2px; border-left-width: 2px; }
+        .corner.br { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; }
+
+        /* Section label */
+        .section-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.62rem;
+            color: var(--muted);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* ══ MODE SELECTOR ══ */
+        .mode-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .mode-btn {
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 0.85rem 0.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-btn:hover {
+            border-color: rgba(0,212,255,0.5);
+            background: rgba(0,212,255,0.03);
+        }
+
+        .mode-btn.active {
+            border-color: var(--accent);
+            background: rgba(0,212,255,0.07);
+        }
+
+        .mode-btn.active::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: var(--accent);
+        }
+
+        .mode-icon {
+            font-size: 1.4rem;
+            margin-bottom: 0.35rem;
+            display: block;
+            filter: grayscale(1) brightness(0.6);
+            transition: filter 0.2s;
+        }
+
+        .mode-btn.active .mode-icon,
+        .mode-btn:hover .mode-icon {
+            filter: none;
+        }
+
+        .mode-name {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            display: block;
+            color: var(--muted);
+            transition: color 0.2s;
+        }
+
+        .mode-btn.active .mode-name,
+        .mode-btn:hover .mode-name {
+            color: var(--accent);
+        }
+
+        .mode-desc {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: var(--muted);
+            display: block;
+            margin-top: 0.2rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* Hidden native select (kept for form submission) */
+        #modeSelect { display: none; }
+
+        /* ══ UPLOAD ZONE ══ */
+        .upload-zone {
+            border: 1.5px dashed var(--border);
+            border-radius: 4px;
+            padding: 2.2rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 1.2rem;
+        }
+
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: var(--accent);
+            background: rgba(0,212,255,0.04);
+        }
+
+        .upload-zone.hidden { display: none; }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            width: 48px; height: 48px;
+            margin: 0 auto 0.9rem;
+            position: relative;
+        }
+
+        .upload-icon svg {
+            width: 100%; height: 100%;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 1.5;
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(0,212,255,0.18);
+            animation: pulse 2s ease-out infinite;
+        }
+        .ring1 { inset: -8px; }
+        .ring2 { inset: -17px; animation-delay: 0.65s; }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(0.85); }
+            100% { opacity: 0; transform: scale(1.2); }
+        }
+
+        .upload-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+
+        .upload-sub {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--muted);
+        }
+
+        .file-name {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--accent);
+            margin-top: 0.75rem;
+            display: none;
+        }
+
+        /* Live camera panel */
+        .live-panel {
+            display: none;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1.2rem;
+            background: rgba(0,212,255,0.02);
+        }
+
+        .live-panel.show { display: block; }
+
+        .live-pulse {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--accent2);
+            letter-spacing: 0.12em;
+            margin-bottom: 0.6rem;
+        }
+
+        .live-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent2);
+            animation: blink 0.8s step-start infinite;
+        }
+
+        .live-msg {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.62rem;
+            color: var(--muted);
+        }
+
+        /* Preview */
+        .preview-wrap {
+            display: none;
+            margin-bottom: 1.2rem;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .preview-wrap img, .preview-wrap video {
+            width: 100%;
+            display: block;
+            max-height: 200px;
+            object-fit: cover;
+            opacity: 0.85;
+            filter: grayscale(20%);
+        }
+
+        .preview-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 55%, var(--surface));
+            pointer-events: none;
+        }
+
+        .preview-label {
+            position: absolute;
+            top: 8px; left: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--accent);
+            letter-spacing: 0.12em;
+        }
+
+        /* ══ FILE STATS ══ */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.7rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .stat {
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 0.6rem;
+            text-align: center;
+            background: var(--surface2);
+        }
+
+        .stat-val {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent);
+            display: block;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .stat-label {
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* ══ SUBMIT BUTTON ══ */
+        .submit-btn {
+            width: 100%;
+            padding: 0.9rem;
+            background: transparent;
+            border: 1.5px solid var(--accent);
+            color: var(--accent);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+            transition: color 0.3s ease;
+            margin-bottom: 1.2rem;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: 0;
+        }
+
+        .submit-btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .submit-btn:hover { color: var(--bg); }
+        .submit-btn:hover::before { transform: translateX(0); }
+
+        /* ══ WARNING ══ */
+        .warning {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 0.65rem 0.9rem;
+            background: rgba(255,68,68,0.05);
+            border: 1px solid rgba(255,68,68,0.22);
+            border-radius: 3px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.63rem;
+            color: var(--accent2);
+            letter-spacing: 0.07em;
+            line-height: 1.5;
+        }
+
+        .warning-icon { flex-shrink: 0; margin-top: 1px; }
+
+        /* ══ FOOTER ══ */
+        .footer {
+            text-align: center;
+            margin-top: 1.4rem;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .footer span { color: rgba(0,212,255,0.4); }
+    </style>
+</head>
+<body>
+
+<div class="glow-bg"></div>
+
+<div class="container">
+
+    <!-- ══ BRAND HEADER ══ -->
+    <div class="brand-header">
+        <div class="brand-top">
+            <!-- Shield logo -->
+            <div class="brand-logo">
+                <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 3L5 10v12c0 10 7.5 18.5 17 21 9.5-2.5 17-11 17-21V10L22 3z"
+                          stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.06)"/>
+                    <circle cx="22" cy="20" r="6" stroke="#00d4ff" stroke-width="1.2" fill="none"/>
+                    <circle cx="22" cy="20" r="2" fill="#00d4ff"/>
+                    <path d="M22 8v4M22 28v4M10 20h4M30 20h4" stroke="rgba(0,212,255,0.4)" stroke-width="1"/>
+                </svg>
+            </div>
+            <div class="brand-name">
+                <span class="safe">SAFE </span><span class="sphere">SPHERE</span>
+            </div>
+        </div>
+
+        <div class="brand-tagline">// Crowd Monitoring &amp; Stampede Detection System</div>
+
+        <div class="status-bar">
+            <div class="status-item"><span class="dot green"></span> System Online</div>
+            <div class="status-item"><span class="dot amber"></span> AI Ready</div>
+            <div class="status-item"><span class="dot red"></span> v2.4.1</div>
+        </div>
+    </div>
+
+    <!-- ══ MAIN CARD ══ -->
+    <div class="card">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <form method="POST" enctype="multipart/form-data" id="mainForm">
+
+            <!-- Native hidden select for actual form submission -->
+            <select name="mode" id="modeSelect">
+                <option value="image">Image</option>
+                <option value="video">Video</option>
+                <option value="live">Live Camera</option>
+            </select>
+
+            <!-- ── Mode Selector ── -->
+            <div class="section-label">// Select Input Mode</div>
+
+            <div class="mode-selector">
+                <div class="mode-btn active" data-mode="image">
+                    <span class="mode-icon">🖼️</span>
+                    <span class="mode-name">Image</span>
+                    <span class="mode-desc">JPG · PNG · WEBP</span>
+                </div>
+                <div class="mode-btn" data-mode="video">
+                    <span class="mode-icon">🎬</span>
+                    <span class="mode-name">Video</span>
+                    <span class="mode-desc">MP4 · AVI · MOV</span>
+                </div>
+                <div class="mode-btn" data-mode="live">
+                    <span class="mode-icon">📡</span>
+                    <span class="mode-name">Live Camera</span>
+                    <span class="mode-desc">RTSP · Webcam</span>
+                </div>
+            </div>
+
+            <!-- ── Preview ── -->
+            <div class="preview-wrap" id="previewWrap">
+                <span class="preview-label">▸ PREVIEW</span>
+                <img id="previewImg" src="" alt="Preview" style="display:none;">
+                <video id="previewVid" src="" controls style="display:none;"></video>
+                <div class="preview-overlay"></div>
+            </div>
+
+            <!-- ── Upload Zone (image/video) ── -->
+            <div class="upload-zone" id="dropZone">
+                <input type="file" name="file" id="fileInput" accept="image/*">
+                <div class="upload-icon">
+                    <div class="ring ring1"></div>
+                    <div class="ring ring2"></div>
+                    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" id="uploadSvg">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <div class="upload-title" id="uploadTitle">Drop Image or Click to Browse</div>
+                <div class="upload-sub" id="uploadSub">Supported: JPG · PNG · WEBP · BMP</div>
+                <div class="file-name" id="fileName"></div>
+            </div>
+
+            <!-- ── Live Camera Panel ── -->
+            <div class="live-panel" id="livePanel">
+                <div class="live-pulse">
+                    <span class="live-dot"></span> LIVE FEED ACTIVE
+                </div>
+                <div class="live-msg">Camera access will be requested upon submission.<br>Ensure webcam or RTSP stream is available.</div>
+            </div>
+
+            <!-- ── File Stats ── -->
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-val" id="resVal">—</span>
+                    <span class="stat-label">Resolution</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-val" id="sizeVal">—</span>
+                    <span class="stat-label">File Size</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-val" id="typeVal">—</span>
+                    <span class="stat-label">Format</span>
+                </div>
+            </div>
+
+            <!-- ── Submit ── -->
+            <button type="submit" class="submit-btn">
+                <span id="submitLabel">⟶ &nbsp;Analyze Crowd</span>
+            </button>
+
+        </form>
+
+        <!-- Warning -->
+        <div class="warning">
+            <span class="warning-icon">⚠</span>
+            <span>Real-time detection may flag high-density zones as critical risk areas. Ensure data is used responsibly and in compliance with applicable privacy regulations.</span>
+        </div>
+    </div>
+
+    <div class="footer">
+        SAFE SPHERE <span>|</span> STAMPEDE DETECTION MODULE v2.4.1 <span>|</span> AI-POWERED CROWD ANALYSIS
+    </div>
+
+</div>
+
+<script>
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const modeSelect = document.getElementById('modeSelect');
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const livePanel = document.getElementById('livePanel');
+    const fileName = document.getElementById('fileName');
+    const previewWrap = document.getElementById('previewWrap');
+    const previewImg = document.getElementById('previewImg');
+    const previewVid = document.getElementById('previewVid');
+    const uploadTitle = document.getElementById('uploadTitle');
+    const uploadSub = document.getElementById('uploadSub');
+    const submitLabel = document.getElementById('submitLabel');
+    const resVal = document.getElementById('resVal');
+    const sizeVal = document.getElementById('sizeVal');
+    const typeVal = document.getElementById('typeVal');
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + 'B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(0) + 'KB';
+        return (bytes / 1048576).toFixed(1) + 'MB';
+    }
+
+    function resetStats() {
+        resVal.textContent = '—';
+        sizeVal.textContent = '—';
+        typeVal.textContent = '—';
+        fileName.style.display = 'none';
+        previewWrap.style.display = 'none';
+        previewImg.style.display = 'none';
+        previewImg.src = '';
+        previewVid.style.display = 'none';
+        previewVid.src = '';
+    }
+
+    function setMode(mode) {
+        // Update buttons
+        modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        modeSelect.value = mode;
+
+        resetStats();
+
+        if (mode === 'live') {
+            dropZone.classList.add('hidden');
+            livePanel.classList.add('show');
+            submitLabel.textContent = '⟶  Start Live Detection';
+        } else {
+            dropZone.classList.remove('hidden');
+            livePanel.classList.remove('show');
+
+            if (mode === 'image') {
+                fileInput.accept = 'image/*';
+                uploadTitle.textContent = 'Drop Image or Click to Browse';
+                uploadSub.textContent = 'Supported: JPG · PNG · WEBP · BMP';
+                submitLabel.textContent = '⟶  Analyze Crowd';
+            } else {
+                fileInput.accept = 'video/*';
+                uploadTitle.textContent = 'Drop Video or Click to Browse';
+                uploadSub.textContent = 'Supported: MP4 · AVI · MOV · MKV';
+                submitLabel.textContent = '⟶  Analyze Video';
+            }
+        }
+    }
+
+    modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    function handleFile(file) {
+        if (!file) return;
+        const mode = modeSelect.value;
+
+        fileName.textContent = '▸ ' + file.name;
+        fileName.style.display = 'block';
+        sizeVal.textContent = formatBytes(file.size);
+        typeVal.textContent = (file.type.split('/')[1] || '—').toUpperCase();
+
+        const url = URL.createObjectURL(file);
+        previewWrap.style.display = 'block';
+
+        if (mode === 'image') {
+            previewImg.style.display = 'block';
+            previewVid.style.display = 'none';
+            previewImg.src = url;
+
+            const img = new Image();
+            img.onload = () => {
+                resVal.textContent = img.width + 'x' + img.height;
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+        } else {
+            previewVid.style.display = 'block';
+            previewImg.style.display = 'none';
+            previewVid.src = url;
+            resVal.textContent = 'Video';
+        }
+    }
+
+    fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file) {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            fileInput.files = dt.files;
+            handleFile(file);
+        }
+    });
+</script>
+</body>
+</html>

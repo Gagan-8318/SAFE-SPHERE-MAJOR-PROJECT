@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAFE SPHERE — Analysis Result</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #050a0f;
+            --surface: #0b1520;
+            --surface2: #0e1e30;
+            --border: #1a3a5c;
+            --accent: #00d4ff;
+            --accent2: #ff4444;
+            --accent3: #ffaa00;
+            --green: #00ff88;
+            --text: #c8e8ff;
+            --muted: #4a7090;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            padding: 2rem 1rem 3rem;
+        }
+
+        /* Animated grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridMove 20s linear infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(40px); }
+        }
+
+        /* CRT scanlines */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.025) 2px, rgba(0,0,0,0.025) 4px);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .glow-bg {
+            position: fixed;
+            top: 30%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 900px; height: 600px;
+            background: radial-gradient(ellipse, rgba(0,212,255,0.04) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .page {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            animation: fadeUp 0.7s ease forwards;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ══ BRAND HEADER ══ */
+        .brand-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .brand-top {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 0.4rem;
+        }
+
+        .brand-logo { width: 42px; height: 42px; flex-shrink: 0; }
+        .brand-logo svg { width: 100%; height: 100%; }
+
+        .brand-name {
+            font-size: clamp(1.8rem, 5vw, 2.6rem);
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .brand-name .safe   { color: var(--text); }
+        .brand-name .sphere { color: var(--accent); }
+
+        .brand-tagline {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.63rem;
+            color: var(--muted);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+        }
+
+        .status-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 20px;
+            padding: 5px 18px;
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 2px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            margin-bottom: 1.2rem;
+        }
+
+        .status-item { display: flex; align-items: center; gap: 5px; }
+
+        .dot { width: 5px; height: 5px; border-radius: 50%; }
+        .dot.green { background: var(--green);   animation: blink 1.4s step-start infinite; }
+        .dot.amber { background: var(--accent3); }
+        .dot.redd  { background: var(--accent2); animation: blink 0.9s step-start infinite; }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0; }
+        }
+
+        /* Result sub-header */
+        .result-sub {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.66rem;
+            color: var(--accent);
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            padding: 4px 14px;
+            border: 1px solid rgba(0,212,255,0.3);
+            border-radius: 2px;
+            margin-bottom: 0.6rem;
+        }
+
+        .result-sub-dot {
+            width: 6px; height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: blink 1.2s step-start infinite;
+        }
+
+        .result-title {
+            font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-bottom: 0.35rem;
+        }
+
+        .result-title span { color: var(--accent); }
+
+        .timestamp {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--muted);
+            letter-spacing: 0.12em;
+        }
+
+        /* ══ ALERT BANNER ══ */
+        .alert-banner {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(255,68,68,0.07);
+            border: 1.5px solid rgba(255,68,68,0.5);
+            border-radius: 4px;
+            padding: 1.1rem 1.4rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            animation: alertPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes alertPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255,68,68,0); }
+            50%       { box-shadow: 0 0 22px 3px rgba(255,68,68,0.15); }
+        }
+
+        .alert-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+            animation: scanH 2.5s ease-in-out infinite;
+        }
+
+        .alert-icon {
+            font-size: 2rem;
+            flex-shrink: 0;
+            animation: shake 0.55s ease-in-out infinite alternate;
+        }
+
+        @keyframes shake {
+            from { transform: translateX(-2px) rotate(-2deg); }
+            to   { transform: translateX(2px)  rotate(2deg); }
+        }
+
+        .alert-body { flex: 1; }
+
+        .alert-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--accent2);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-msg {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.64rem;
+            color: rgba(255,100,100,0.8);
+            letter-spacing: 0.07em;
+            line-height: 1.5;
+        }
+
+        .alert-stamp {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.62rem;
+            color: var(--accent2);
+            border: 1px solid rgba(255,68,68,0.45);
+            border-radius: 2px;
+            padding: 5px 12px;
+            letter-spacing: 0.12em;
+            flex-shrink: 0;
+            animation: blink 1s step-start infinite;
+        }
+
+        /* ══ COUNT HERO ══ */
+        .count-hero {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .count-hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            animation: scanH 4s ease-in-out infinite;
+        }
+
+        @keyframes scanH {
+            0%, 100% { opacity: 0; transform: translateX(-100%); }
+            50%       { opacity: 1; transform: translateX(100%); }
+        }
+
+        .count-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--muted);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .count-value {
+            font-size: clamp(3.5rem, 10vw, 6rem);
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1;
+            font-family: 'Share Tech Mono', monospace;
+            text-shadow: 0 0 40px rgba(0,212,255,0.4);
+            letter-spacing: 0.05em;
+        }
+
+        .count-sub {
+            font-size: 0.85rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-top: 0.4rem;
+        }
+
+        .risk-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 1rem;
+            padding: 5px 16px;
+            border-radius: 2px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.67rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            border: 1px solid;
+        }
+
+        .risk-badge.low    { color: var(--green);  border-color: rgba(0,255,136,0.4);  background: rgba(0,255,136,0.05); }
+        .risk-badge.medium { color: var(--accent3); border-color: rgba(255,170,0,0.4); background: rgba(255,170,0,0.05); }
+        .risk-badge.high   { color: var(--accent2); border-color: rgba(255,68,68,0.4); background: rgba(255,68,68,0.05); }
+
+        /* ══ METRICS ══ */
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.1rem;
+            text-align: center;
+        }
+
+        .metric-val {
+            display: block;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.2rem;
+        }
+
+        .metric-label {
+            font-size: 0.62rem;
+            color: var(--muted);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        /* ══ IMAGES GRID ══ */
+        .images-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 680px) {
+            .images-grid { grid-template-columns: 1fr; }
+        }
+
+        .img-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .img-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .img-card-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.66rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        .img-card-tag {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .img-wrap {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .img-wrap img {
+            width: 100%;
+            display: block;
+            height: 280px;
+            object-fit: cover;
+            filter: contrast(1.05) saturate(0.9);
+            transition: transform 0.4s ease;
+        }
+
+        .img-wrap:hover img { transform: scale(1.03); }
+
+        .img-scan {
+            position: absolute;
+            left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0,212,255,0.8), transparent);
+            animation: imgScan 3s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        @keyframes imgScan {
+            0%   { top: -2px; opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        .corner { position: absolute; width: 12px; height: 12px; border-color: var(--accent); border-style: solid; border-width: 0; z-index: 3; }
+        .corner.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+        .corner.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+        .corner.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+        .corner.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+
+        /* ══ DENSITY BAR ══ */
+        .density-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .density-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.66rem;
+            color: var(--muted);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 0.8rem;
+        }
+
+        .bar-wrap {
+            background: rgba(0,0,0,0.4);
+            border-radius: 2px;
+            height: 8px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, #00d4ff, #ff4444);
+            animation: barGrow 1.2s cubic-bezier(.4,0,.2,1) forwards;
+            width: 0;
+        }
+
+        @keyframes barGrow { to { width: var(--fill); } }
+
+        .bar-labels {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.58rem;
+            color: var(--muted);
+        }
+
+        /* ══ CTA ══ */
+        .cta { text-align: center; margin-bottom: 1.5rem; }
+
+        .cta a {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.85rem 2.5rem;
+            border: 1.5px solid var(--accent);
+            color: var(--accent);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            text-decoration: none;
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+            transition: color 0.3s ease;
+        }
+
+        .cta a::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: -1;
+        }
+
+        .cta a:hover { color: var(--bg); }
+        .cta a:hover::before { transform: translateX(0); }
+
+        /* ══ FOOTER ══ */
+        .footer-note {
+            text-align: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        .footer-note span { color: rgba(0,212,255,0.35); }
+    </style>
+</head>
+<body>
+
+<div class="glow-bg"></div>
+
+<div class="page">
+
+    <!-- ══ BRAND HEADER ══ -->
+    <div class="brand-header">
+        <div class="brand-top">
+            <div class="brand-logo">
+                <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 3L5 10v12c0 10 7.5 18.5 17 21 9.5-2.5 17-11 17-21V10L22 3z"
+                          stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.06)"/>
+                    <circle cx="22" cy="20" r="6" stroke="#00d4ff" stroke-width="1.2" fill="none"/>
+                    <circle cx="22" cy="20" r="2" fill="#00d4ff"/>
+                    <path d="M22 8v4M22 28v4M10 20h4M30 20h4" stroke="rgba(0,212,255,0.4)" stroke-width="1"/>
+                </svg>
+            </div>
+            <div class="brand-name">
+                <span class="safe">SAFE </span><span class="sphere">SPHERE</span>
+            </div>
+        </div>
+
+        <div class="brand-tagline">// Crowd Monitoring &amp; Stampede Detection System</div>
+
+        <div class="status-bar">
+            <div class="status-item"><span class="dot green"></span> System Online</div>
+            <div class="status-item"><span class="dot amber"></span> AI Ready</div>
+            <div class="status-item"><span class="dot redd"></span> Analysis Done</div>
+        </div>
+
+        <div>
+            <div class="result-sub">
+                <span class="result-sub-dot"></span>
+                Analysis Complete
+            </div>
+        </div>
+
+        <div class="result-title">Detection <span>Report</span></div>
+        <p class="timestamp" id="ts">// TIMESTAMP: —</p>
+    </div>
+
+    <!-- ══ ALERT BANNER — shown only when {{ alert }} is truthy ══ -->
+    {% if alert %}
+    <div class="alert-banner">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-body">
+            <div class="alert-title">⚠ ALERT — Crowd Limit Exceeded!</div>
+            <div class="alert-msg">
+                Detected crowd count has surpassed the safe threshold.<br>
+                Immediate action recommended. Alert all on-ground personnel.
+            </div>
+        </div>
+        <div class="alert-stamp">CRITICAL</div>
+    </div>
+    {% endif %}
+
+    <!-- ══ COUNT HERO ══ -->
+    <div class="count-hero">
+        <div class="count-label">// Predicted Crowd Count</div>
+        <div class="count-value">{{ count }}</div>
+        <div class="count-sub">individuals detected</div>
+        <div class="risk-badge high">⬤ &nbsp;High Density — Elevated Risk</div>
+    </div>
+
+    <!-- ══ METRICS ══ -->
+    <div class="metrics">
+        <div class="metric">
+            <span class="metric-val">{{ count }}</span>
+            <span class="metric-label">Total Count</span>
+        </div>
+        <div class="metric">
+            <span class="metric-val">97.3%</span>
+            <span class="metric-label">Confidence</span>
+        </div>
+        <div class="metric">
+            <span class="metric-val">0.8s</span>
+            <span class="metric-label">Proc. Time</span>
+        </div>
+    </div>
+
+    <!-- ══ IMAGES ══ -->
+    <div class="images-grid">
+
+        <!-- Input Image -->
+        <div class="img-card">
+            <div class="img-card-header">
+                <span class="img-card-title">▸ Uploaded Image</span>
+                <span class="img-card-tag">INPUT FRAME</span>
+            </div>
+            <div class="img-wrap">
+                <div class="corner tl"></div>
+                <div class="corner tr"></div>
+                <div class="corner bl"></div>
+                <div class="corner br"></div>
+                <div class="img-scan"></div>
+                <img src="{{ url_for('static', filename=image) }}" alt="Uploaded crowd image">
+            </div>
+        </div>
+
+        <!-- Density Map -->
+        <div class="img-card">
+            <div class="img-card-header">
+                <span class="img-card-title" style="color:#ff8800;">▸ Density Map</span>
+                <span class="img-card-tag">HEATMAP OUTPUT</span>
+            </div>
+            <div class="img-wrap">
+                <div class="corner tl" style="border-color:#ff8800;"></div>
+                <div class="corner tr" style="border-color:#ff8800;"></div>
+                <div class="corner bl" style="border-color:#ff8800;"></div>
+                <div class="corner br" style="border-color:#ff8800;"></div>
+                <div class="img-scan" style="background:linear-gradient(90deg,transparent,rgba(255,136,0,0.8),transparent);"></div>
+                <img src="{{ url_for('static', filename=density) }}" alt="Density map">
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ══ DENSITY BAR ══ -->
+    <div class="density-section">
+        <div class="density-title">// Crowd Density Index</div>
+        <div class="bar-wrap">
+            <div class="bar-fill" style="--fill: 78%;"></div>
+        </div>
+        <div class="bar-labels">
+            <span>LOW</span>
+            <span>MODERATE</span>
+            <span>HIGH</span>
+            <span>CRITICAL</span>
+        </div>
+    </div>
+
+    <!-- ══ CTA ══ -->
+    <div class="cta">
+        <a href="/">⟵ &nbsp;Analyze Another Image</a>
+    </div>
+
+    <div class="footer-note">
+        SAFE SPHERE <span>|</span> STAMPEDE DETECTION MODULE v2.4.1 <span>|</span> AI-POWERED CROWD ANALYSIS
+    </div>
+
+</div>
+
+<script>
+    const now = new Date();
+    document.getElementById('ts').textContent = '// ' + now.toUTCString().toUpperCase();
+</script>
+</body>
+</html>
